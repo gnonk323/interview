@@ -65,7 +65,7 @@ function renderProducts(products, container) {
 	if (!container) return;
 
 	container.innerHTML = products.map((product) => (
-		`<div class="product-card">
+		`<div class="product-card" id="${product.id}">
 			<div class="images">
 				${product.images.map((image) => `<img src="${image.src}" alt="${product.title}" />`).join("")}
 			</div>
