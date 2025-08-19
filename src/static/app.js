@@ -4,46 +4,75 @@ async function setup() {
 	// START HERE
 	// API Endpoint: GET /products
 	// Returns: Array of product objects with id, title, price (in cents), and array of images
-	// TODO: Fetch products from the API
-	// TODO: Render the products to the page in a responsive grid
-	// TODO: Sort the products by price (low to high by default)
-	// TODO: Implement search functionality
-	// BONUS: Use the refactored sorting function for dynamic sort order
-	// BONUS: Add error handling for the fetch request
-}
-/**
- * Sorts an array of products by price in ascending or descending order.
- *
- * Your task is to refactor and improve this function:
- * - Make it clean, modern, and readable.
- * - Allow sorting in either "asc" or "desc" order using the `sortOrder` parameter.
- * - Ensure the output remains the same.
- * - A plus, but you do not need to use the messyFunction() function.
- *
- * Requirements:
- * - Refactor the code to use modern JavaScript syntax and best practices.
- * - Rename variables and functions to be more descriptive.
- * - Fill in the missing parts of the JSDoc comments.
- *
- * Feel free to leave comments explaining your thought process.
- *
- * @param {Array} products - Array of product objects, each with a `price` property.
- * @param {string} sortOrder - Either "asc" for ascending or "desc" for descending sort order.
- * @returns {Array} - A new array of products sorted by price in the specified order.
- */
-function messyFunction(data1, data2) {
-	let t = [];
-	for (let i = 0; i < data1.length; i++) {
-		t.push(data1[i]);
-	}
-	for (let i = 0; i < t.length; i++) {
-		for (let j = i + 1; j < t.length; j++) {
-			if ((data2 === "asc" && t[i].price > t[j].price) || (data2 === "desc" && t[i].price < t[j].price)) {
-				let tmp = t[i];
-				t[i] = t[j];
-				t[j] = tmp;
-			}
+
+	const ENDPOINT = "/products";
+
+	const productGrid = document.getElementById("product-grid");
+	const searchInput = document.getElementById("search-input");
+	const sortSelect = document.getElementById("sort-select");
+
+	try {
+		const response = await fetch(ENDPOINT);
+		if (!response.ok) {
+			throw new Error("Failed to fetch products");
 		}
+		let products = await response.json();
+
+		// sort products ascending by default
+		products = sortProductsByPrice(products, "asc");
+
+		renderProducts(products, productGrid);
+
+		// check for search term, filter products to match
+		if (searchInput) {
+			searchInput.addEventListener("input", (e) => {
+				const query = e.target.value.toLowerCase();
+        const filtered = products.filter((p) => p.title.toLowerCase().includes(query));
+        renderProducts(filtered, productGrid);
+			})
+		}
+
+		// sort products when select value changes
+		if (sortSelect) {
+      sortSelect.addEventListener("change", (e) => {
+        const sorted = sortProductsByPrice(products, e.target.value);
+        renderProducts(sorted, productGrid);
+      });
+    }
+	} catch (error) {
+		console.error("Error fetching products:", error);
+
+		// show error message
+    if (productGrid) productGrid.innerHTML = `<p class="error">Failed to load products. Please try again later.</p>`;
 	}
-	return t;
+}
+
+/**
+ * Sorts an array of products by price.
+ *
+ * @param {Array} products - Array of product objects with a `price` property.
+ * @param {string} sortOrder - "asc" for ascending, "desc" for descending.
+ * @returns {Array} - New array of products sorted by price.
+ */
+function sortProductsByPrice(products, sortOrder = "asc") {
+  return [...products].sort((a, b) => {
+    return sortOrder === "asc" ? a.price - b.price : b.price - a.price;
+  });
+}
+
+function renderProducts(products, container) {
+	// if the container does not exist, handle gracefully
+	if (!container) return;
+
+	container.innerHTML = products.map((product) => (
+		`<div class="product-card">
+			<div class="images">
+				${product.images.map((image) => `<img src="${image.src}" alt="${product.title}" />`).join("")}
+			</div>
+			<div class="details">
+				<h3>${product.title}</h3>
+				<p>$${(product.price / 100).toFixed(2)}</p>
+			</div>
+		</div>`
+	)).join("");
 }
